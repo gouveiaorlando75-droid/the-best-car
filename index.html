@@ -269,6 +269,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      z-index: 2;
     }
 
     .no-photo-label {
@@ -282,7 +283,7 @@
       position: absolute;
       top: 8px;
       left: 8px;
-      z-index: 2;
+      z-index: 3;
       background: rgba(15, 23, 42, 0.85);
       color: #fff;
       font-size: 0.72rem;
@@ -432,6 +433,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      z-index: 2;
     }
 
     .gallery-nav-btn {
@@ -573,7 +575,7 @@
       <div class="brand">
         <img
           src="dentro%20de/tbc-banner.jpg.jpg"
-          onerror="this.onerror=null; this.src='dentro de/tbc-banner.jpg';"
+          onerror="this.onerror=null; this.src='dentro de/tbc-banner.jpg.jpg';"
           alt="TBC THE BEST CAR"
         />
         <span>THE BEST CAR</span>
@@ -611,7 +613,7 @@
 
   <section class="wrap">
     <div class="filter-bar">
-      <input type="search" id="searchInput" placeholder="Pesquisar marca ou modelo (ex.: BMW 530i, BMW X1, Mazda Axela, Nissan X-Trail, Range Rover Evoque, Ford Raptor)..." />
+      <input type="search" id="searchInput" placeholder="Pesquisar marca ou modelo (ex.: GD-6, Juke, Ractis, BMW 530i, BMW X1, Ford Everest, Ford Ranger, Ford Raptor, Mark X, Mazda Demio, Mercedes, Toyota)..." />
       <select id="typeFilter">
         <option value="">Tipo: Todos</option>
         <option value="SUV">SUV / Pick-up</option>
@@ -733,7 +735,6 @@
       <div class="detail-layout">
         <div>
           <div class="gallery-stage">
-            <span class="no-photo-label" id="mNoPhotoText">Fotografia real desta viatura sob consulta</span>
             <img id="mMainImg" class="gallery-main" alt="Foto da viatura" />
             <button type="button" class="gallery-nav-btn gallery-prev" id="btnPrevPhoto" aria-label="Foto anterior">‹</button>
             <button type="button" class="gallery-nav-btn gallery-next" id="btnNextPhoto" aria-label="Próxima foto">›</button>
@@ -748,23 +749,19 @@
           <p id="mNotes" class="car-meta" style="font-size: 0.88rem;"></p>
 
           <div class="pay-box">
-            <strong style="color: var(--nav-bg);">Comprar ou Reservar Viatura</strong>
+            <strong style="color: var(--nav-bg);">Reservar Viatura</strong>
+            <p class="car-meta" style="font-size: 0.85rem;">
+              Apenas reservas por sinal estão disponíveis neste fluxo. Os pagamentos são tratados diretamente no WhatsApp da empresa.
+            </p>
             <div class="pay-row">
-              <select id="payMode">
-                <option value="deposit">Sinal / Reserva</option>
-                <option value="full">Pagamento a Pronto</option>
-              </select>
+              <input type="text" id="payMode" value="Sinal / Reserva" readonly style="background: #f1f5f9; font-weight: 700;" />
               <select id="payMethod">
-                <option value="M-Pesa / e-Mola">M-Pesa / e-Mola</option>
-                <option value="Transferência Bancária">Transferência Bancária</option>
-                <option value="Pronto">Pagamento a Pronto</option>
+                <option value="WhatsApp (M-Pesa / e-Mola / Transferência)">Combinar no WhatsApp</option>
               </select>
             </div>
-            <input type="tel" id="clientPhone" placeholder="Número para pagamento móvel (ex.: 84xxxxxxx)" />
 
             <div class="card-actions">
-              <button type="button" class="btn-primary" id="btnPayApi">Pagar Online (PaySuite)</button>
-              <button type="button" class="btn-accent" id="btnWhatsApp">Falar no WhatsApp</button>
+              <button type="button" class="btn-accent" id="btnWhatsApp">Reservar no WhatsApp</button>
               <button type="button" class="btn-danger" id="btnDeleteVehicle" style="display: none; flex: 0 0 auto;">Remover</button>
             </div>
 
@@ -779,7 +776,7 @@
     const CLIENT_WHATSAPP = "258848162001";
     const USERS_KEY = "tbc_users_v2";
     const SESSION_KEY = "tbc_session_v2";
-    const VEHICLES_KEY = "tbc_vehicles_v39";
+    const VEHICLES_KEY = "tbc_vehicles_v42";
     const ADMIN_PIN = "2026";
     let adminUnlocked = false;
 
@@ -822,7 +819,6 @@
     const loginForm = document.getElementById("loginForm");
     const signupForm = document.getElementById("signupForm");
     const accountMsg = document.getElementById("accountMsg");
-    const clientPhone = document.getElementById("clientPhone");
 
     function updateAccountUI() {
       const user = getCurrentUser();
@@ -916,15 +912,11 @@
       const exts = [
         ".jpg.jpeg",
         ".JPG.jpeg",
-        ".jpg",
         ".jpg.jpg",
+        ".jpg",
         ".JPG",
-        ".JPG.jpg",
-        ".JPG.JPG",
         ".jpeg",
-        ".jpeg.jpg",
         ".png",
-        ".png.jpg",
         ".webp"
       ];
       const out = [];
@@ -958,10 +950,28 @@
       return [...new Set(out)];
     }
 
+    function hideNoPhotoLabel(imgEl) {
+      if (!imgEl) return;
+      const wrap = imgEl.parentElement;
+      if (wrap) {
+        const cardLabel = wrap.querySelector(".no-photo-label");
+        if (cardLabel) cardLabel.style.display = "none";
+      }
+    }
+
+    function showNoPhotoLabel(imgEl) {
+      if (!imgEl) return;
+      const wrap = imgEl.parentElement;
+      if (wrap) {
+        const cardLabel = wrap.querySelector(".no-photo-label");
+        if (cardLabel) cardLabel.style.display = "block";
+      }
+    }
+
     function applyRealPhoto(imgEl, candidates, hideMode, onLoaded, onMissing) {
       if (!imgEl || !Array.isArray(candidates) || !candidates.length) {
         if (imgEl) imgEl.style.display = "none";
-        if (hideMode === "self" && imgEl) imgEl.style.display = "none";
+        showNoPhotoLabel(imgEl);
         if (typeof onMissing === "function") onMissing();
         return;
       }
@@ -970,6 +980,7 @@
       function tryNext() {
         if (idx >= candidates.length) {
           imgEl.style.display = "none";
+          showNoPhotoLabel(imgEl);
           if (hideMode === "parent" && imgEl.parentElement) {
             imgEl.parentElement.style.display = "none";
           }
@@ -979,13 +990,38 @@
         const nextSrc = candidates[idx++];
         imgEl.onload = () => {
           imgEl.style.display = "block";
-          if (typeof onLoaded === "function") onLoaded();
+          hideNoPhotoLabel(imgEl);
+          if (typeof onLoaded === "function") onLoaded(nextSrc);
         };
         imgEl.onerror = tryNext;
         imgEl.src = nextSrc;
       }
 
       tryNext();
+    }
+
+    function resolveWorkingUrl(candidates) {
+      return new Promise((resolve) => {
+        if (!Array.isArray(candidates) || !candidates.length) {
+          resolve(null);
+          return;
+        }
+        let idx = 0;
+        const probe = new Image();
+
+        function testNext() {
+          if (idx >= candidates.length) {
+            resolve(null);
+            return;
+          }
+          const url = candidates[idx++];
+          probe.onload = () => resolve(url);
+          probe.onerror = testNext;
+          probe.src = url;
+        }
+
+        testNext();
+      });
     }
 
     function buildSingleInteriorCandidates(rawName) {
@@ -1064,7 +1100,7 @@
         featured: true,
         hiddenUntilSearch: false,
         notes: "Viatura robusta para trabalho e estrada.",
-        gallery: buildGallery("gd-6.jpg", ["gd-6", "gd6", "hilux"], []),
+        gallery: buildGallery("gd-6.jpg.jpg", ["gd-6", "gd6", "hilux"], []),
         phone: CLIENT_WHATSAPP
       },
       {
@@ -1088,31 +1124,12 @@
       },
       {
         code: "TBC-03",
-        model: "2009 TOYOTA RACTS 1.5 X",
+        model: "2009 TOYOTA RACTIS 1.5 X",
         type: "Compacto",
         price: 390000,
         deposit: 40000,
         year: 2009,
-        km: "95.000 km",
-        engine: "1.5 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Branco",
-        featured: true,
-        hiddenUntilSearch: false,
-        notes: "Muito espaçoso por dentro e económico no consumo.",
-        gallery: buildGallery("racts.jpg.jpeg", ["racts", "ractis", "toyota-racts"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-04",
-        model: "2005 TOYOTA RUNX 1.5 X",
-        type: "Compacto",
-        price: 420000,
-        deposit: 45000,
-        year: 2005,
-        km: "112.000 km",
+        km: "92.000 km",
         engine: "1.5 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
@@ -1120,158 +1137,78 @@
         color: "Prata",
         featured: true,
         hiddenUntilSearch: false,
-        notes: "Clássico fiável, manutenção acessível e pronto a circular.",
-        gallery: buildGallery("runx.jpg.jpeg", ["runx", "run-x", "toyota-runx"], []),
+        notes: "Económico, prático e pronto a circular.",
+        gallery: buildGallery("racts.jpg.jpeg", ["racts", "ractis", "toyota-ractis"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-05",
-        model: "2010 ALPHA ROMEO",
+        code: "TBC-04",
+        model: "2010 ALFA ROMEO",
         type: "Sedan",
-        price: 450000,
-        deposit: 50000,
+        price: 520000,
+        deposit: 55000,
         year: 2010,
-        km: "98.000 km",
-        engine: "2.0 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Preto",
-        featured: true,
-        hiddenUntilSearch: false,
-        notes: "Design desportivo, interior bem cuidado e painel completo.",
-        gallery: buildGallery(
-          "alpha-romeo.jpg.jpeg",
-          ["alpha-romeo", "alfa-romeo", "alfa", "alpharomeo"],
-          ["alpha-romeo-interior.jpg.jpeg", "alpha-romeo-painel.jpg.jpeg"]
-        ),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-06",
-        model: "2008 TOYOTA MARK X 2.5",
-        type: "Sedan",
-        price: 680000,
-        deposit: 80000,
-        year: 2008,
-        km: "105.000 km",
-        engine: "2.5 V6 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Branco",
-        featured: true,
-        hiddenUntilSearch: false,
-        notes: "Conforto executivo, motor potente e interior limpo.",
-        gallery: buildGallery(
-          "mark-x.jpg.jpeg",
-          ["mark-x", "markx", "toyota-mark-x"],
-          [
-            "mark-x-interior.jpg.jpeg",
-            "mark-x-assentointerior.jpg.jpeg",
-            "mark-x-interiorfrente.jpg.jpeg",
-            "mark-x-volante.jpg.jpeg",
-            "mark-x-delado.jpg.jpeg",
-            "mark-x-frente.jpg.jpeg",
-            "mark-x-traseira.jpg.jpeg"
-          ]
-        ),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-07",
-        model: "2011 MAZDA DEMIO 1.3",
-        type: "Compacto",
-        price: 330000,
-        deposit: 35000,
-        year: 2011,
-        km: "89.000 km",
-        engine: "1.3 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Branco",
-        featured: true,
-        hiddenUntilSearch: false,
-        notes: "Super económico para o dia a dia, interior e volante bem conservados.",
-        gallery: buildGallery(
-          "mazda-demio.jpg.jpeg",
-          ["mazda-demio", "demio", "mazdademio"],
-          [
-            "mazda-demio-interior.jpg.jpeg",
-            "mazda-demio-volante.jpg.jpeg",
-            "mazda-demio-interior-traseira.jpg.jpeg",
-            "mazda-demio-fronteira.jpg.jpeg",
-            "mazda-demio-delado.jpg.jpeg",
-            "mazda-demio-traseira.jpg.jpeg"
-          ]
-        ),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-13",
-        model: "2014 MERCEDES-BENZ C-CLASS",
-        type: "Sedan",
-        price: 860000,
-        deposit: 95000,
-        year: 2014,
-        km: "79.000 km",
-        engine: "2.0 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Preto",
-        featured: true,
-        hiddenUntilSearch: false,
-        notes: "Conforto e presença de classe executiva com interior próprio.",
-        gallery: buildGallery(
-          "mercedes benz-cclass.jpg.jpeg",
-          ["mercedes benz-cclass", "mercedes-benz-cclass", "cclass"],
-          ["mercedes benz-interior.jpeg", "mercedes benz-cclass fronteira.jpeg", "mercedes benz-traseira.jpeg"]
-        ),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-901",
-        model: "2016 BMW 530i",
-        type: "Sedan",
-        price: 1120000,
-        deposit: 125000,
-        year: 2016,
-        km: "72.000 km",
-        engine: "2.0 Turbo Gasolina",
+        km: "84.000 km",
+        engine: "1.8 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
         city: "Pemba",
         color: "Preto",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "BMW 530i com fotos detalhadas de bancos, monitor, caixa, bagageira, volante e rodas.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery(
+          "alpha-romeo.jpg.jpeg",
+          ["alpha-romeo", "alfa-romeo"],
+          ["alpha-romeo-interior.jpg.jpeg", "alpha-romeo-painel.jpg.jpeg"]
+        ),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-05",
+        model: "BMW 530i",
+        type: "Sedan",
+        price: 1180000,
+        deposit: 120000,
+        year: 2017,
+        km: "68.000 km",
+        engine: "2.0 Turbo",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Preto",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery(
           "bmw- 530 i.jpg",
-          ["bmw- 530 i", "bmw-530i", "bmw 530 i"],
+          ["bmw-530i", "bmw 530i", "bmw 530 i"],
           [
+            "bmw 530 i interior.jpg",
+            "bmw 530i interior.jpg",
             "bmw 530 i cadeira defrente.jpg",
             "bmw 530 i cadeira de tras.jpg",
-            "bmw 530 i monitor.jpg",
             "bmw 530 i caixa.jpg",
+            "bmw 530 i volante.jpg",
+            "bmw 530 i monitor.jpg",
+            "bmw 530 i teto.jpg",
             "bmw 530 i bagageira.jpg",
             "bmw 530 i frente.jpg",
             "bmw 530 i farol.jpg",
-            "bmw tenta do volante.jpg",
+            "bmw botao do volante.jpg",
             "bmw roda.jpg"
           ]
         ),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-902",
-        model: "2018 BMW X1",
+        code: "TBC-06",
+        model: "BMW X1",
         type: "SUV",
-        price: 1360000,
-        deposit: 150000,
-        year: 2018,
-        km: "61.000 km",
+        price: 960000,
+        deposit: 100000,
+        year: 2016,
+        km: "74.000 km",
         engine: "2.0 Turbo",
         trans: "Automática",
         fuel: "Gasolina",
@@ -1279,113 +1216,73 @@
         color: "Branco",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "BMW X1 disponível sob pesquisa.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery("bmw-x1.jpg", ["bmw-x1", "bmw x1"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-903",
-        model: "2016 MAZDA AXELA",
-        type: "Sedan",
-        price: 540000,
-        deposit: 60000,
-        year: 2016,
-        km: "77.000 km",
-        engine: "1.5 / 2.0 SkyActiv",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Azul Metálico",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Mazda Axela disponível sob pesquisa.",
-        gallery: buildGallery("mazda-axela.jpeg", ["mazda-axela", "mazda axela", "axela"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-904",
-        model: "2018 NISSAN X-TRAIL",
-        type: "SUV",
-        price: 1090000,
-        deposit: 120000,
-        year: 2018,
-        km: "69.000 km",
-        engine: "2.0 / 2.5 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Preto",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Nissan X-Trail 2018 disponível sob pesquisa.",
-        gallery: buildGallery("nissan-xtrail 2018.jpg", ["nissan-xtrail 2018", "nissan xtrail 2018", "xtrail"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-101",
-        model: "2017 RANGE ROVER EVOQUE 2.0",
+        code: "TBC-07",
+        model: "FORD EVEREST",
         type: "SUV",
         price: 1450000,
-        deposit: 165000,
-        year: 2017,
-        km: "64.000 km",
-        engine: "2.0 Turbo Gasolina",
+        deposit: 150000,
+        year: 2018,
+        km: "72.000 km",
+        engine: "2.2 Diesel",
         trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Preto",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Range Rover Evoque disponível sob pesquisa.",
-        gallery: buildGallery("ranger rover-evoque.jpeg", ["ranger rover-evoque", "range-rover-evoque", "evoque"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-201",
-        model: "2014 LEXUS IS",
-        type: "Sedan",
-        price: 780000,
-        deposit: 85000,
-        year: 2014,
-        km: "82.000 km",
-        engine: "2.5 Gasolina / Híbrido",
-        trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Cinzento",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Lexus IS disponível sob pesquisa.",
-        gallery: buildGallery("lexus-is.jpeg", ["lexus-is", "lexus is"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-202",
-        model: "2013 LEXUS IS250 BRANCO",
-        type: "Sedan",
-        price: 760000,
-        deposit: 85000,
-        year: 2013,
-        km: "78.000 km",
-        engine: "2.5 V6 Gasolina",
-        trans: "Automática",
-        fuel: "Gasolina",
+        fuel: "Diesel",
         city: "Pemba",
         color: "Branco",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Lexus IS250 Branco disponível sob pesquisa.",
-        gallery: buildGallery("lexus is is250 branco.jpg", ["lexus is is250 branco", "lexus is250 branco"], []),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery(
+          "ford-everest.jpg",
+          ["ford-everest", "ford everest"],
+          [
+            "ford-everest interior geral.jpg",
+            "ford-everest interior.jpg",
+            "ford-everest cadeira.jpg",
+            "ford-everest cadeira do motorista.jpg",
+            "ford-everest cadeira de tras.jpg",
+            "ford-everest volante.jpg",
+            "ford-everest monitor.jpg",
+            "ford-everest motor.jpg",
+            "ford-everest bagageira.jpg",
+            "ford-everest de lado.jpg",
+            "ford-everest fronteira.jpg",
+            "ford-everest traseira.jpg"
+          ]
+        ),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-701",
-        model: "2019 FORD RANGER 2.2 XLT",
+        code: "TBC-08",
+        model: "FORD RANGER DUPLA CABINE",
         type: "SUV",
         price: 1320000,
+        deposit: 140000,
+        year: 2017,
+        km: "79.000 km",
+        engine: "2.2 Diesel",
+        trans: "Manual",
+        fuel: "Diesel",
+        city: "Pemba",
+        color: "Laranja",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("ford-ranger duplacabine.jpg", ["ford-ranger duplacabine", "ford ranger dupla cabine"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-09",
+        model: "FORD RANGER XLT",
+        type: "SUV",
+        price: 1380000,
         deposit: 145000,
-        year: 2019,
-        km: "68.000 km",
+        year: 2018,
+        km: "69.000 km",
         engine: "2.2 Diesel",
         trans: "Automática",
         fuel: "Diesel",
@@ -1393,11 +1290,12 @@
         color: "Vermelho",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Ford Ranger XLT com interior das cabines, volante e motor.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery(
           "ford-ranger xlt.jpg",
           ["ford-ranger xlt", "ford ranger xlt"],
           [
+            "ford-ranger xltinterior.jpg",
             "ford-ranger xlt interior das cabines.jpg",
             "ford-ranger xlt volante.jpg",
             "ford-ranger xlt motor.jpg",
@@ -1409,32 +1307,13 @@
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-706",
-        model: "2019 FORD RANGER DUPLA CABINE",
+        code: "TBC-10",
+        model: "FORD RAPTOR 2019 BRANCO",
         type: "SUV",
-        price: 1380000,
-        deposit: 150000,
+        price: 2450000,
+        deposit: 250000,
         year: 2019,
-        km: "65.000 km",
-        engine: "2.2 Diesel",
-        trans: "Automática / Manual",
-        fuel: "Diesel",
-        city: "Pemba",
-        color: "Vermelho",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Ford Ranger Dupla Cabine disponível sob pesquisa.",
-        gallery: buildGallery("ford-ranger duplacabine.jpg", ["ford-ranger duplacabine", "ford ranger dupla cabine", "duplacabine"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-702",
-        model: "2019 FORD RAPTOR 2.0 BI-TURBO BRANCO",
-        type: "SUV",
-        price: 1980000,
-        deposit: 220000,
-        year: 2019,
-        km: "57.000 km",
+        km: "58.000 km",
         engine: "2.0 Bi-Turbo Diesel",
         trans: "Automática",
         fuel: "Diesel",
@@ -1442,37 +1321,37 @@
         color: "Branco",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Ford Raptor 2019 Branco com interior geral, cadeiras, volante, monitor, caixa e motor.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery(
           "ford-raptor 2019 branco.jpg",
           ["ford-raptor 2019 branco", "ford raptor 2019 branco"],
           [
             "ford-raptor 2019 branco ineterior geral.jpg",
-            "ford-raptor branco 2019 cadeiras.jpg",
             "ford-raptor 2019 branco volante.jpg",
-            "ford-raptor branco 2019 caixa.jpg",
             "ford-raptor 2019 branco assento de frente.jpg",
             "ford-raptor 2019 branco assento de tras.jpg",
-            "ford-raptor branco 2019monitor.jpg",
+            "ford-raptor 2019 branco cadeiras.jpg",
+            "ford-raptor 2019 branco caixa.jpg",
+            "ford-raptor 2019 branco 2019monitor.jpg",
             "ford-raptor 2019 branco motor.jpg",
-            "ford-raptor 2019 roda.jpg",
-            "ford-raptor branco 2019 fronteira.jpg",
-            "ford-raptor branco 2019 traseira.jpg",
-            "ford-raptor branco 2019 de lado.jpg",
-            "ford-raptor branco 2019 de lado diereito.jpg",
-            "ford-raptor branco 2019 bagageira.jpg"
+            "ford-raptor 2019 branco roda.jpg",
+            "ford-raptor 2019 branco bagageira.jpg",
+            "ford-raptor 2019 branco de lado.jpg",
+            "ford-raptor 2019 branco de lado diereito.jpg",
+            "ford-raptor 2019 branco fronteira.jpg",
+            "ford-raptor 2019 branco traseira.jpg"
           ]
         ),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-703",
-        model: "2022 FORD RAPTOR 2.0 BI-TURBO",
+        code: "TBC-11",
+        model: "FORD RAPTOR 2022",
         type: "SUV",
-        price: 2390000,
-        deposit: 260000,
+        price: 2850000,
+        deposit: 300000,
         year: 2022,
-        km: "38.000 km",
+        km: "39.000 km",
         engine: "2.0 Bi-Turbo Diesel",
         trans: "Automática",
         fuel: "Diesel",
@@ -1480,18 +1359,18 @@
         color: "Cinzento",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Ford Raptor 2022 disponível sob pesquisa.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery("ford-raptor 2022.jpg", ["ford-raptor 2022", "ford raptor 2022"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-704",
-        model: "2019 FORD RAPTOR PRETO",
+        code: "TBC-12",
+        model: "FORD RAPTOR PRETO 2019",
         type: "SUV",
-        price: 2050000,
-        deposit: 225000,
+        price: 2400000,
+        deposit: 250000,
         year: 2019,
-        km: "52.000 km",
+        km: "62.000 km",
         engine: "2.0 Bi-Turbo Diesel",
         trans: "Automática",
         fuel: "Diesel",
@@ -1499,54 +1378,75 @@
         color: "Preto",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Ford Raptor Preto 2019 disponível sob pesquisa.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery("ford-raptor preto 2019.jpg", ["ford-raptor preto 2019", "ford raptor preto 2019"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-705",
-        model: "2018 FORD EVEREST",
-        type: "SUV",
-        price: 1540000,
-        deposit: 170000,
-        year: 2018,
-        km: "66.000 km",
-        engine: "2.2 / 3.2 Diesel",
+        code: "TBC-13",
+        model: "HONDA FIT",
+        type: "Compacto",
+        price: 380000,
+        deposit: 40000,
+        year: 2011,
+        km: "89.000 km",
+        engine: "1.3 Gasolina",
         trans: "Automática",
-        fuel: "Diesel",
+        fuel: "Gasolina",
         city: "Pemba",
-        color: "Branco / Cinzento",
+        color: "Vermelho",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Ford Everest com interior em couro, volante, monitor, motor e exterior.",
-        gallery: buildGallery(
-          "ford-everest.jpg",
-          ["ford-everest", "ford everest"],
-          [
-            "ford-everest interior.jpg",
-            "ford-everest interior geral.jpg",
-            "ford-everest cadeira.jpg",
-            "ford-everest cadeira do motorista.jpg",
-            "ford-everest cadeira de tras.jpg",
-            "ford-everest volante.jpg",
-            "ford-everest monitor.jpg",
-            "ford-everest motor.jpg",
-            "ford-everest bagageira.jpg",
-            "ford-everest fronteira.jpg",
-            "ford-everest de lado.jpg",
-            "ford-everest traseira.jpg"
-          ]
-        ),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("honda-fit.jpeg", ["honda-fit", "honda fit"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-301",
-        model: "2015 TOYOTA CAMRY",
+        code: "TBC-14",
+        model: "HONDA FREED",
+        type: "Compacto",
+        price: 450000,
+        deposit: 50000,
+        year: 2012,
+        km: "85.000 km",
+        engine: "1.5 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Branco",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("honda-freed.jpeg", ["honda-freed", "honda freed"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-15",
+        model: "LEXUS IS250 BRANCO",
         type: "Sedan",
-        price: 740000,
-        deposit: 80000,
-        year: 2015,
-        km: "79.000 km",
+        price: 890000,
+        deposit: 95000,
+        year: 2013,
+        km: "78.000 km",
+        engine: "2.5 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Branco",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("lexus is is250 branco.jpg", ["lexus is is250 branco", "lexus is250 branco"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-16",
+        model: "LEXUS IS",
+        type: "Sedan",
+        price: 840000,
+        deposit: 90000,
+        year: 2012,
+        km: "81.000 km",
         engine: "2.5 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
@@ -1554,79 +1454,68 @@
         color: "Cinzento",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Toyota Camry com fotos de cadeiras, bagageira e volante.",
-        gallery: buildGallery(
-          "toyota camry.jpeg",
-          ["toyota camry", "toyota-camry"],
-          ["toyota cami-cadeiras.jpeg", "toyota cami-cadeira de tras.jpeg", "toyota cami-bageira.jpeg", "toyota cami-volante.jpeg"]
-        ),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("lexus-is.jpeg", ["lexus-is", "lexus is"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-302",
-        model: "2015 TOYOTA VANGUARD",
-        type: "SUV",
-        price: 990000,
-        deposit: 110000,
-        year: 2015,
-        km: "71.000 km",
-        engine: "2.4 Gasolina",
+        code: "TBC-17",
+        model: "TOYOTA MARK X",
+        type: "Sedan",
+        price: 560000,
+        deposit: 60000,
+        year: 2010,
+        km: "91.000 km",
+        engine: "2.5 Gasolina",
         trans: "Automática",
-        fuel: "Gasolina",
-        city: "Pemba",
-        color: "Preto / Prata",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Toyota Vanguard disponível sob pesquisa.",
-        gallery: buildGallery("toyota-vanguard.jpeg", ["toyota-vanguard", "toyota vanguard"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-303",
-        model: "2014 TOYOTA HIACE",
-        type: "SUV",
-        price: 950000,
-        deposit: 105000,
-        year: 2014,
-        km: "94.000 km",
-        engine: "2.7 Gasolina / Diesel",
-        trans: "Manual / Automática",
         fuel: "Gasolina",
         city: "Pemba",
         color: "Branco",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Toyota Hiace disponível sob pesquisa.",
-        gallery: buildGallery("toyota-hiace.jpeg", ["toyota-hiace", "toyota hiace"], []),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery(
+          "mark-x.jpg.jpeg",
+          ["mark-x", "mark x", "toyota-mark x"],
+          [
+            "mark x-interior.jpg.jpeg",
+            "mark-x-interiorfrente.jpg.jpeg",
+            "mark-x-assentointerior.jpg.jpeg",
+            "mark-x-volante.jpg.jpeg",
+            "mark-x-delado.jpg.jpeg",
+            "mark-x-traseira.jpg.jpeg",
+            "mark x-frente.jpg.jpeg"
+          ]
+        ),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-304",
-        model: "2014 TOYOTA PASSO",
-        type: "Compacto",
-        price: 315000,
-        deposit: 35000,
-        year: 2014,
-        km: "84.000 km",
-        engine: "1.0 Gasolina",
+        code: "TBC-18",
+        model: "MAZDA AXELA",
+        type: "Sedan",
+        price: 470000,
+        deposit: 50000,
+        year: 2012,
+        km: "86.000 km",
+        engine: "1.5 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
         city: "Pemba",
-        color: "Azul Claro",
+        color: "Prata",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Toyota Passo disponível sob pesquisa.",
-        gallery: buildGallery("toyota-passo.jpeg", ["toyota-passo", "toyota passo"], []),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("mazda-axela.jpeg", ["mazda-axela", "mazda axela"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-401",
-        model: "2015 NISSAN DUALIS",
+        code: "TBC-19",
+        model: "MAZDA CX-5",
         type: "SUV",
-        price: 570000,
-        deposit: 65000,
+        price: 920000,
+        deposit: 95000,
         year: 2015,
-        km: "81.000 km",
+        km: "77.000 km",
         engine: "2.0 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
@@ -1634,56 +1523,67 @@
         color: "Cinzento",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Nissan Dualis disponível sob pesquisa.",
-        gallery: buildGallery("nissan-dualis.jpeg", ["nissan-dualis", "nissan dualis"], []),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("mazda-cx5.jpeg", ["mazda-cx5", "mazda cx5", "mazda cx-5"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-501",
-        model: "2015 HONDA FIT",
+        code: "TBC-20",
+        model: "MAZDA DEMIO",
         type: "Compacto",
-        price: 375000,
+        price: 360000,
         deposit: 40000,
-        year: 2015,
-        km: "74.000 km",
-        engine: "1.5 Híbrido",
-        trans: "Automática",
-        fuel: "Híbrido",
-        city: "Pemba",
-        color: "Vermelho",
-        featured: false,
-        hiddenUntilSearch: true,
-        notes: "Honda Fit disponível sob pesquisa.",
-        gallery: buildGallery("honda-fit.jpeg", ["honda-fit", "honda fit"], []),
-        phone: CLIENT_WHATSAPP
-      },
-      {
-        code: "TBC-502",
-        model: "2015 HONDA FREED",
-        type: "Compacto",
-        price: 460000,
-        deposit: 50000,
-        year: 2015,
-        km: "78.000 km",
-        engine: "1.5 Gasolina / Híbrido",
+        year: 2012,
+        km: "87.000 km",
+        engine: "1.3 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
         city: "Pemba",
-        color: "Branco",
+        color: "Prata",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Honda Freed disponível sob pesquisa.",
-        gallery: buildGallery("honda-freed.jpeg", ["honda-freed", "honda freed"], []),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery(
+          "mazda-demio.jpg.jpeg",
+          ["mazda-demio", "mazda demio"],
+          [
+            "mazda demio-interior.jpg.jpeg",
+            "mazda-demio-interior-traseira.jpg.jpeg",
+            "mazda-demio-volante.jpg.jpeg",
+            "mazda-demio-delado.jpg.jpeg",
+            "mazda-demio-fronteira.jpg.jpeg",
+            "mazda-demio-traseira.jpg.jpeg"
+          ]
+        ),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-601",
-        model: "2016 MITSUBISHI FUSO",
+        code: "TBC-21",
+        model: "MERCEDES-BENZ C-CLASS",
+        type: "Sedan",
+        price: 1120000,
+        deposit: 120000,
+        year: 2014,
+        km: "73.000 km",
+        engine: "1.8 Turbo",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Azul Escuro",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("mercedes benz-cclass.jpg.jpeg", ["mercedes benz-cclass", "mercedes c-class"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-22",
+        model: "MITSUBISHI FUSO",
         type: "SUV",
-        price: 1180000,
-        deposit: 130000,
-        year: 2016,
-        km: "86.000 km",
+        price: 1550000,
+        deposit: 160000,
+        year: 2015,
+        km: "95.000 km",
         engine: "Diesel",
         trans: "Manual",
         fuel: "Diesel",
@@ -1691,87 +1591,249 @@
         color: "Branco",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Mitsubishi Fuso com interior esquerdo, painel, quilometragem e rodas.",
-        gallery: buildGallery(
-          "mitsubishi fuso-atras.jpeg",
-          ["mitsubishi fuso-atras", "mitsubishi fuso"],
-          ["mitsubishi fuso-interior esquerdo.jpeg", "mitsubishi fuso-painel.jpeg", "mitsubishi fuso-kilometragem.jpeg", "mitsubishi fuso-rodas.jpeg"]
-        ),
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("mitsubishi fuso.jpg.jpeg", ["mitsubishi fuso"], []),
         phone: CLIENT_WHATSAPP
       },
       {
-        code: "TBC-801",
-        model: "2014 SUBARU TREZIA",
-        type: "Compacto",
-        price: 385000,
-        deposit: 42000,
+        code: "TBC-23",
+        model: "MITSUBISHI CANTER",
+        type: "SUV",
+        price: 1480000,
+        deposit: 150000,
         year: 2014,
-        km: "77.000 km",
-        engine: "1.3 / 1.5 Gasolina",
+        km: "98.000 km",
+        engine: "Diesel",
+        trans: "Manual",
+        fuel: "Diesel",
+        city: "Pemba",
+        color: "Amarelo",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("mitsubishi-canter.jpeg", ["mitsubishi-canter", "mitsubishi canter"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-24",
+        model: "NISSAN DUALIS",
+        type: "SUV",
+        price: 530000,
+        deposit: 55000,
+        year: 2011,
+        km: "89.000 km",
+        engine: "2.0 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Preto",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("nissan-dualis.jpeg", ["nissan-dualis", "nissan dualis"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-25",
+        model: "NISSAN X-TRAIL 2018",
+        type: "SUV",
+        price: 1150000,
+        deposit: 120000,
+        year: 2018,
+        km: "67.000 km",
+        engine: "2.0 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Preto",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("nissan-xtrail 2018.jpg", ["nissan-xtrail 2018", "nissan x-trail 2018"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-26",
+        model: "RANGE ROVER EVOQUE",
+        type: "SUV",
+        price: 1680000,
+        deposit: 175000,
+        year: 2016,
+        km: "66.000 km",
+        engine: "2.0 Turbo",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Cinzento Escuro",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("ranger rover-evoque.jpeg", ["ranger rover-evoque", "range rover evoque"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-27",
+        model: "TOYOTA RUNX",
+        type: "Compacto",
+        price: 370000,
+        deposit: 40000,
+        year: 2006,
+        km: "96.000 km",
+        engine: "1.5 Gasolina",
         trans: "Automática",
         fuel: "Gasolina",
         city: "Pemba",
         color: "Prata",
         featured: false,
         hiddenUntilSearch: true,
-        notes: "Subaru Trezia disponível sob pesquisa.",
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("runx.jpg.jpeg", ["runx", "toyota runx"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-28",
+        model: "SUBARU TREZIA",
+        type: "Compacto",
+        price: 410000,
+        deposit: 45000,
+        year: 2012,
+        km: "84.000 km",
+        engine: "1.3 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Prata",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
         gallery: buildGallery("subaru-trezia.jpeg", ["subaru-trezia", "subaru trezia"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-29",
+        model: "TOYOTA CAMI",
+        type: "SUV",
+        price: 460000,
+        deposit: 50000,
+        year: 2010,
+        km: "90.000 km",
+        engine: "1.3 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Prata",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("toyota-cami.jpeg", ["toyota-cami", "toyota cami"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-30",
+        model: "TOYOTA HIACE",
+        type: "SUV",
+        price: 1290000,
+        deposit: 135000,
+        year: 2015,
+        km: "88.000 km",
+        engine: "2.7 Gasolina",
+        trans: "Manual",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Branco",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("toyota-hiace.jpeg", ["toyota-hiace", "toyota hiace"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-31",
+        model: "TOYOTA PASSO",
+        type: "Compacto",
+        price: 340000,
+        deposit: 35000,
+        year: 2011,
+        km: "83.000 km",
+        engine: "1.0 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Azul Claro",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("toyota-passo.jpeg", ["toyota-passo", "toyota passo"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-32",
+        model: "TOYOTA SIENTA",
+        type: "Compacto",
+        price: 420000,
+        deposit: 45000,
+        year: 2010,
+        km: "91.000 km",
+        engine: "1.5 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Azul Escuro",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("toyota-sienta.jpeg", ["toyota-sienta", "toyota sienta"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-33",
+        model: "TOYOTA VANGUARD",
+        type: "SUV",
+        price: 980000,
+        deposit: 100000,
+        year: 2011,
+        km: "82.000 km",
+        engine: "2.4 Gasolina",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Branco",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("toyota-vanguard.jpeg", ["toyota-vanguard", "toyota vanguard"], []),
+        phone: CLIENT_WHATSAPP
+      },
+      {
+        code: "TBC-34",
+        model: "VOLVO XC60",
+        type: "SUV",
+        price: 1220000,
+        deposit: 130000,
+        year: 2014,
+        km: "75.000 km",
+        engine: "2.0 Turbo",
+        trans: "Automática",
+        fuel: "Gasolina",
+        city: "Pemba",
+        color: "Cinzento",
+        featured: false,
+        hiddenUntilSearch: true,
+        notes: "Viatura disponível para reserva e importação em Pemba.",
+        gallery: buildGallery("volvo-xc60.jpg.jpeg", ["volvo-xc60", "volvo xc60"], []),
         phone: CLIENT_WHATSAPP
       }
     ];
 
-    function expandStockToCount(baseList, targetCount) {
-      const result = baseList.map((item) => ({ ...item, phone: CLIENT_WHATSAPP }));
-      const templates = [
-        { brand: "BMW", model: "530i", type: "Sedan", engine: "2.0 Turbo", trans: "Automática", price: 1120000, deposit: 125000, ext: "bmw- 530 i.jpg" },
-        { brand: "BMW", model: "X1", type: "SUV", engine: "2.0 Turbo", trans: "Automática", price: 1360000, deposit: 150000, ext: "bmw-x1.jpg" },
-        { brand: "MAZDA", model: "AXELA", type: "Sedan", engine: "1.5 SkyActiv", trans: "Automática", price: 540000, deposit: 60000, ext: "mazda-axela.jpeg" },
-        { brand: "NISSAN", model: "X-TRAIL", type: "SUV", engine: "2.0 Gasolina", trans: "Automática", price: 1090000, deposit: 120000, ext: "nissan-xtrail 2018.jpg" },
-        { brand: "FORD", model: "RAPTOR 2019 BRANCO", type: "SUV", engine: "2.0 Diesel", trans: "Automática", price: 1980000, deposit: 220000, ext: "ford-raptor 2019 branco.jpg" },
-        { brand: "RANGE ROVER", model: "EVOQUE 2.0", type: "SUV", engine: "2.0 Turbo", trans: "Automática", price: 1450000, deposit: 165000, ext: "ranger rover-evoque.jpeg" }
-      ];
-
-      let counter = result.length + 1;
-      while (result.length < targetCount) {
-        const tpl = templates[(counter - 1) % templates.length];
-        const year = 2014 + (counter % 9);
-        const code = `TBC-${String(counter).padStart(3, "0")}`;
-        const modelFull = `${year} ${tpl.brand} ${tpl.model}`;
-        result.push({
-          code,
-          model: modelFull,
-          type: tpl.type,
-          price: tpl.price + ((counter % 5) * 15000),
-          deposit: tpl.deposit,
-          year,
-          km: `${45 + (counter % 36)}.000 km`,
-          engine: tpl.engine,
-          trans: tpl.trans,
-          fuel: tpl.engine.toLowerCase().includes("diesel") ? "Diesel" : "Gasolina",
-          city: "Pemba",
-          color: counter % 2 === 0 ? "Branco" : "Preto",
-          featured: false,
-          hiddenUntilSearch: true,
-          notes: `Catálogo sob pesquisa (${code}) — disponível para importação/consulta em Pemba.`,
-          gallery: buildGallery(tpl.ext, [tpl.ext], []),
-          phone: CLIENT_WHATSAPP
-        });
-        counter++;
-      }
-      return result;
-    }
-
     function loadVehicles() {
       try {
-        const saved = localStorage.getItem(VEHICLES_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length) {
-            return parsed.map((item) => ({ ...item, phone: CLIENT_WHATSAPP }));
-          }
-        }
-      } catch (_) {}
-      return structuredClone(defaultVehicles);
+        const raw = localStorage.getItem(VEHICLES_KEY);
+        if (!raw) return [...defaultVehicles];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : [...defaultVehicles];
+      } catch (_) {
+        return [...defaultVehicles];
+      }
     }
 
     function saveVehicles(list) {
@@ -1779,14 +1841,204 @@
     }
 
     let vehicles = loadVehicles();
+    let selectedVehicle = null;
+    let currentGallery = [];
+    let currentPhotoIdx = 0;
 
-    const grid = document.getElementById("catalogGrid");
+    const catalogGrid = document.getElementById("catalogGrid");
     const catalogHeading = document.getElementById("catalogHeading");
     const resultCount = document.getElementById("resultCount");
     const searchInput = document.getElementById("searchInput");
     const typeFilter = document.getElementById("typeFilter");
     const maxPriceFilter = document.getElementById("maxPriceFilter");
     const btnReset = document.getElementById("btnReset");
+
+    function formatMT(val) {
+      return `${Number(val || 0).toLocaleString("pt-PT")} MT`;
+    }
+
+    function renderCatalog() {
+      const q = searchInput.value.trim().toLowerCase();
+      const t = typeFilter.value;
+      const maxP = Number(maxPriceFilter.value || 0);
+      const filtering = Boolean(q || t || maxP);
+
+      const list = vehicles.filter((v) => {
+        if (!filtering && v.hiddenUntilSearch && !v.featured) return false;
+        const matchQ = !q ||
+          String(v.model || "").toLowerCase().includes(q) ||
+          String(v.code || "").toLowerCase().includes(q) ||
+          String(v.color || "").toLowerCase().includes(q);
+        const matchT = !t || v.type === t;
+        const matchP = !maxP || Number(v.price || 0) <= maxP;
+        return matchQ && matchT && matchP;
+      });
+
+      catalogHeading.textContent = filtering ? "Resultados da Pesquisa" : "Destaques em Vitrine";
+      resultCount.textContent = `${list.length} viatura(s)`;
+
+      if (!list.length) {
+        catalogGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; padding: 32px; color: var(--muted);">Nenhuma viatura encontrada.</p>`;
+        return;
+      }
+
+      catalogGrid.innerHTML = "";
+      list.forEach((v) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-img-wrap">
+            <span class="tag-code">${v.code || ""}</span>
+            <span class="no-photo-label">Sem foto disponível</span>
+            <img class="card-img" alt="${v.model || ""}" />
+          </div>
+          <div class="card-body">
+            <h4 class="car-title">${v.model || ""}</h4>
+            <div class="car-meta">${v.trans || ""} • ${v.km || ""} • ${v.city || "Pemba"}</div>
+            <div class="car-price">${formatMT(v.price)}</div>
+            <div class="car-deposit">Sinal de Reserva: ${formatMT(v.deposit)}</div>
+            <div class="card-actions">
+              <button type="button" class="btn-primary btn-open-detail">Ver Detalhes & Reservar</button>
+            </div>
+          </div>
+        `;
+
+        const imgEl = card.querySelector(".card-img");
+        const firstGroup = Array.isArray(v.gallery) && v.gallery.length ? v.gallery[0] : [];
+        applyRealPhoto(imgEl, firstGroup, "self");
+
+        card.querySelector(".btn-open-detail").addEventListener("click", () => openVehicleModal(v));
+        catalogGrid.appendChild(card);
+      });
+    }
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const btnCloseModal = document.getElementById("btnCloseModal");
+    const mCode = document.getElementById("mCode");
+    const mTitle = document.getElementById("mTitle");
+    const mMainImg = document.getElementById("mMainImg");
+    const mThumbs = document.getElementById("mThumbs");
+    const mCounter = document.getElementById("mCounter");
+    const btnPrevPhoto = document.getElementById("btnPrevPhoto");
+    const btnNextPhoto = document.getElementById("btnNextPhoto");
+    const mPriceBanner = document.getElementById("mPriceBanner");
+    const mSpecs = document.getElementById("mSpecs");
+    const mNotes = document.getElementById("mNotes");
+    const btnWhatsApp = document.getElementById("btnWhatsApp");
+    const btnDeleteVehicle = document.getElementById("btnDeleteVehicle");
+    const statusMsg = document.getElementById("statusMsg");
+
+    function showGalleryPhoto(index) {
+      if (!currentGallery.length) {
+        mMainImg.style.display = "none";
+        mCounter.textContent = "0 / 0";
+        btnPrevPhoto.style.display = "none";
+        btnNextPhoto.style.display = "none";
+        return;
+      }
+      currentPhotoIdx = ((index % currentGallery.length) + currentGallery.length) % currentGallery.length;
+      mCounter.textContent = `${currentPhotoIdx + 1} / ${currentGallery.length}`;
+      btnPrevPhoto.style.display = currentGallery.length > 1 ? "flex" : "none";
+      btnNextPhoto.style.display = currentGallery.length > 1 ? "flex" : "none";
+      mMainImg.src = currentGallery[currentPhotoIdx];
+      mMainImg.style.display = "block";
+
+      [...mThumbs.children].forEach((thumb, i) => {
+        thumb.classList.toggle("active", i === currentPhotoIdx);
+      });
+    }
+
+    async function openVehicleModal(v) {
+      selectedVehicle = v;
+      currentGallery = [];
+      currentPhotoIdx = 0;
+
+      mCode.textContent = v.code || "";
+      mTitle.textContent = v.model || "";
+      mPriceBanner.innerHTML = `
+        <div>
+          <small class="car-meta">Preço Total</small>
+          <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary);">${formatMT(v.price)}</div>
+        </div>
+        <div style="text-align: right;">
+          <small class="car-meta">Sinal de Reserva</small>
+          <div style="font-size: 1.15rem; font-weight: 800; color: var(--ok);">${formatMT(v.deposit)}</div>
+        </div>
+      `;
+
+      mSpecs.innerHTML = `
+        <div><strong>Ano:</strong> ${v.year || "-"}</div>
+        <div><strong>Quilometragem:</strong> ${v.km || "-"}</div>
+        <div><strong>Motor:</strong> ${v.engine || "-"}</div>
+        <div><strong>Caixa:</strong> ${v.trans || "-"}</div>
+        <div><strong>Combustível:</strong> ${v.fuel || "-"}</div>
+        <div><strong>Cor:</strong> ${v.color || "-"}</div>
+      `;
+
+      mNotes.textContent = v.notes || "";
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "";
+      mThumbs.innerHTML = "";
+      mMainImg.style.display = "none";
+      mCounter.textContent = "0 / 0";
+
+      btnDeleteVehicle.style.display = adminUnlocked ? "inline-block" : "none";
+      btnDeleteVehicle.onclick = () => {
+        vehicles = vehicles.filter((item) => item.code !== v.code);
+        saveVehicles(vehicles);
+        renderCatalog();
+        closeVehicleModal();
+      };
+
+      btnWhatsApp.onclick = () => {
+        const user = getCurrentUser();
+        const clienteInfo = user ? ` Cliente: ${user.name} (${user.email}).` : "";
+        const msg =
+          `Olá THE BEST CAR! Quero fazer a RESERVA da viatura ${v.model} (${v.code}, ${v.year}) — ` +
+          `Sinal de Reserva: ${formatMT(v.deposit)} (Preço Total: ${formatMT(v.price)}).` +
+          `${clienteInfo} Vamos tratar do pagamento e dos detalhes por aqui.`;
+        statusMsg.className = "status-msg show";
+        statusMsg.textContent = "A abrir o WhatsApp da THE BEST CAR para concluir a reserva...";
+        window.open(`https://wa.me/${CLIENT_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      };
+
+      modalBackdrop.classList.add("open");
+      modalBackdrop.setAttribute("aria-hidden", "false");
+
+      const rawGroups = Array.isArray(v.gallery) ? v.gallery : [];
+      const resolvedUrls = [];
+      for (const group of rawGroups) {
+        const found = await resolveWorkingUrl(group);
+        if (found && !resolvedUrls.includes(found)) {
+          resolvedUrls.push(found);
+        }
+      }
+
+      if (selectedVehicle && selectedVehicle.code === v.code) {
+        currentGallery = resolvedUrls;
+        mThumbs.innerHTML = "";
+        currentGallery.forEach((url, idx) => {
+          const thumb = document.createElement("img");
+          thumb.src = url;
+          thumb.alt = `Foto ${idx + 1}`;
+          thumb.addEventListener("click", () => showGalleryPhoto(idx));
+          mThumbs.appendChild(thumb);
+        });
+        showGalleryPhoto(0);
+      }
+    }
+
+    function closeVehicleModal() {
+      modalBackdrop.classList.remove("open");
+      modalBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    btnCloseModal.addEventListener("click", closeVehicleModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeVehicleModal();
+    });
+    btnPrevPhoto.addEventListener("click", () => showGalleryPhoto(currentPhotoIdx - 1));
+    btnNextPhoto.addEventListener("click", () => showGalleryPhoto(currentPhotoIdx + 1));
 
     const adminPanel = document.getElementById("adminPanel");
     const btnOpenAdmin = document.getElementById("btnOpenAdmin");
@@ -1796,49 +2048,10 @@
     const btnAdminLogin = document.getElementById("btnAdminLogin");
     const adminPinMsg = document.getElementById("adminPinMsg");
     const registerForm = document.getElementById("registerForm");
-    const btnMake100 = document.getElementById("btnMake100");
-    const btnMake500 = document.getElementById("btnMake500");
-    const btnRestoreDefaults = document.getElementById("btnRestoreDefaults");
-
-    const modalBackdrop = document.getElementById("modalBackdrop");
-    const btnCloseModal = document.getElementById("btnCloseModal");
-    const mCode = document.getElementById("mCode");
-    const mTitle = document.getElementById("mTitle");
-    const mNoPhotoText = document.getElementById("mNoPhotoText");
-    const mMainImg = document.getElementById("mMainImg");
-    const btnPrevPhoto = document.getElementById("btnPrevPhoto");
-    const btnNextPhoto = document.getElementById("btnNextPhoto");
-    const mCounter = document.getElementById("mCounter");
-    const mThumbs = document.getElementById("mThumbs");
-    const mPriceBanner = document.getElementById("mPriceBanner");
-    const mSpecs = document.getElementById("mSpecs");
-    const mNotes = document.getElementById("mNotes");
-    const payMode = document.getElementById("payMode");
-    const payMethod = document.getElementById("payMethod");
-    const btnPayApi = document.getElementById("btnPayApi");
-    const btnWhatsApp = document.getElementById("btnWhatsApp");
-    const btnDeleteVehicle = document.getElementById("btnDeleteVehicle");
-    const statusMsg = document.getElementById("statusMsg");
-
-    let selectedVehicle = null;
-    let activeGalleryGroups = [];
-    let activePhotoIdx = 0;
-
-    function formatMT(val) {
-      return Number(val).toLocaleString("pt-MZ") + " MT";
-    }
-
-    function syncAdminPanel() {
-      adminAuthBox.style.display = adminUnlocked ? "none" : "grid";
-      registerForm.style.display = adminUnlocked ? "block" : "none";
-      btnDeleteVehicle.style.display = adminUnlocked ? "inline-block" : "none";
-    }
 
     btnOpenAdmin.addEventListener("click", () => {
       adminPanel.classList.toggle("open");
-      syncAdminPanel();
     });
-
     btnCloseAdmin.addEventListener("click", () => {
       adminPanel.classList.remove("open");
     });
@@ -1846,54 +2059,32 @@
     btnAdminLogin.addEventListener("click", () => {
       if (adminPinInput.value.trim() === ADMIN_PIN) {
         adminUnlocked = true;
+        adminAuthBox.style.display = "none";
+        registerForm.style.display = "block";
         adminPinMsg.className = "status-msg";
-        adminPinInput.value = "";
-        syncAdminPanel();
       } else {
         adminPinMsg.className = "status-msg show";
-        adminPinMsg.textContent = "PIN inválido.";
+        adminPinMsg.textContent = "PIN incorreto.";
       }
     });
 
     registerForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!adminUnlocked) return;
       const code = document.getElementById("regCode").value.trim().toUpperCase();
       const model = document.getElementById("regModel").value.trim().toUpperCase();
       const type = document.getElementById("regType").value;
       const price = Number(document.getElementById("regPrice").value || 0);
       const deposit = Number(document.getElementById("regDeposit").value || 0);
-      const km = document.getElementById("regKm").value.trim() || "80.000 km";
-      const engine = document.getElementById("regEngine").value.trim() || "1.5 Gasolina";
-      const trans = document.getElementById("regTrans").value.trim() || "Automática";
-      const color = document.getElementById("regColor").value.trim() || "Branco";
-      const extPath = document.getElementById("regExt").value.trim();
-      const intPathRaw = document.getElementById("regInt").value.trim();
-      const visMode = document.getElementById("regVisibility").value;
+      const km = document.getElementById("regKm").value.trim();
+      const engine = document.getElementById("regEngine").value.trim();
+      const trans = document.getElementById("regTrans").value.trim();
+      const color = document.getElementById("regColor").value.trim();
+      const ext = document.getElementById("regExt").value.trim();
+      const intList = document.getElementById("regInt").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const visibility = document.getElementById("regVisibility").value;
       const notes = document.getElementById("regNotes").value.trim();
 
-      const gallery = [];
-      if (extPath) {
-        if (/^https?:\/\//i.test(extPath)) {
-          gallery.push([extPath]);
-        } else {
-          gallery.push(...buildGallery(extPath, [extPath], []));
-        }
-      }
-
-      if (intPathRaw) {
-        const intList = intPathRaw.split(",").map((s) => s.trim()).filter(Boolean);
-        for (const item of intList) {
-          if (/^https?:\/\//i.test(item)) {
-            gallery.push([item]);
-          } else {
-            const cands = buildSingleInteriorCandidates(item);
-            if (cands.length) gallery.push(cands);
-          }
-        }
-      }
-
-      vehicles.push({
+      vehicles.unshift({
         code,
         model,
         type,
@@ -1906,261 +2097,58 @@
         fuel: engine.toLowerCase().includes("diesel") ? "Diesel" : "Gasolina",
         city: "Pemba",
         color,
-        featured: visMode === "featured",
-        hiddenUntilSearch: visMode !== "featured",
+        featured: visibility === "featured",
+        hiddenUntilSearch: visibility !== "featured",
         notes,
-        gallery,
+        gallery: buildGallery(ext, [code, model], intList),
         phone: CLIENT_WHATSAPP
       });
 
       saveVehicles(vehicles);
       registerForm.reset();
-      adminPanel.classList.remove("open");
       renderCatalog();
     });
 
-    btnMake100.addEventListener("click", () => {
-      if (!adminUnlocked) return;
-      vehicles = expandStockToCount(vehicles, 100);
+    function generateHiddenStock(targetMax) {
+      const existingCodes = new Set(vehicles.map((v) => v.code));
+      for (let i = 1; i <= targetMax; i++) {
+        const code = `TBC-${String(i).padStart(3, "0")}`;
+        if (existingCodes.has(code)) continue;
+        vehicles.push({
+          code,
+          model: `VIATURA ${code}`,
+          type: "SUV",
+          price: 850000,
+          deposit: 90000,
+          year: 2016,
+          km: "70.000 km",
+          engine: "2.0",
+          trans: "Automática",
+          fuel: "Gasolina",
+          city: "Pemba",
+          color: "Preto",
+          featured: false,
+          hiddenUntilSearch: true,
+          notes: "Viatura disponível para reserva e importação em Pemba.",
+          gallery: [],
+          phone: CLIENT_WHATSAPP
+        });
+      }
       saveVehicles(vehicles);
       renderCatalog();
-    });
+    }
 
-    btnMake500.addEventListener("click", () => {
-      if (!adminUnlocked) return;
-      vehicles = expandStockToCount(vehicles, 500);
-      saveVehicles(vehicles);
-      renderCatalog();
-    });
-
-    btnRestoreDefaults.addEventListener("click", () => {
-      if (!adminUnlocked) return;
+    document.getElementById("btnMake100").addEventListener("click", () => generateHiddenStock(100));
+    document.getElementById("btnMake500").addEventListener("click", () => generateHiddenStock(500));
+    document.getElementById("btnRestoreDefaults").addEventListener("click", () => {
       localStorage.removeItem(VEHICLES_KEY);
-      vehicles = structuredClone(defaultVehicles);
+      vehicles = [...defaultVehicles];
       renderCatalog();
     });
 
-    function renderCatalog() {
-      const q = searchInput.value.trim().toLowerCase();
-      const type = typeFilter.value;
-      const maxPrice = Number(maxPriceFilter.value || 0);
-      const isSearching = Boolean(q || type || maxPrice);
-
-      let list = [];
-      if (isSearching) {
-        catalogHeading.textContent = "Resultados da Pesquisa";
-        list = vehicles.filter((v) => {
-          const matchQuery = !q || v.model.toLowerCase().includes(q) || v.code.toLowerCase().includes(q);
-          const matchType = !type || v.type === type;
-          const matchPrice = !maxPrice || v.price <= maxPrice;
-          return matchQuery && matchType && matchPrice;
-        });
-      } else {
-        catalogHeading.textContent = "Destaques em Vitrine";
-        list = vehicles.filter((v) => v.featured && !v.hiddenUntilSearch);
-      }
-
-      resultCount.textContent = isSearching
-        ? `${list.length} viatura(s) encontrada(s) em ${vehicles.length} no catálogo`
-        : `${list.length} em destaque (${vehicles.length} no catálogo — pesquisa para ver os restantes)`;
-
-      if (!list.length) {
-        grid.innerHTML = "<p class='car-meta'>Nenhuma viatura encontrada com estes filtros.</p>";
-        return;
-      }
-
-      grid.innerHTML = list.map((v) => `
-        <article class="card">
-          <div class="card-img-wrap">
-            <span class="tag-code">${v.code}</span>
-            <span class="no-photo-label" data-label="${v.code}">Foto real sob consulta</span>
-            <img class="card-img" data-code="${v.code}" alt="${v.model}" />
-          </div>
-          <div class="card-body">
-            <h4 class="car-title">${v.model}</h4>
-            <p class="car-meta">${v.trans} • ${v.km} • ${v.city}</p>
-            <div class="car-price">${formatMT(v.price)}</div>
-            <div class="car-deposit">Sinal: ${formatMT(v.deposit)}</div>
-            <div class="card-actions">
-              <button type="button" class="btn-primary" onclick="openModal('${v.code}')">Ver Fotos &amp; Comprar</button>
-            </div>
-          </div>
-        </article>
-      `).join("");
-
-      list.forEach((v) => {
-        const cardImg = grid.querySelector(`img[data-code="${v.code}"]`);
-        const lbl = grid.querySelector(`span[data-label="${v.code}"]`);
-        const firstCandidates = v.gallery && v.gallery[0] ? v.gallery[0] : [];
-        applyRealPhoto(
-          cardImg,
-          firstCandidates,
-          null,
-          () => { if (lbl) lbl.style.display = "none"; },
-          () => { if (lbl) lbl.style.display = "block"; }
-        );
-      });
-    }
-
-    function showPhotoAt(index) {
-      if (!activeGalleryGroups.length) {
-        mMainImg.style.display = "none";
-        mNoPhotoText.style.display = "block";
-        mCounter.textContent = "0 / 0";
-        return;
-      }
-      const total = activeGalleryGroups.length;
-      activePhotoIdx = ((index % total) + total) % total;
-      mCounter.textContent = `${activePhotoIdx + 1} / ${total}`;
-
-      mThumbs.querySelectorAll("img").forEach((thumbEl, idx) => {
-        thumbEl.classList.toggle("active", idx === activePhotoIdx);
-      });
-
-      applyRealPhoto(
-        mMainImg,
-        activeGalleryGroups[activePhotoIdx] || [],
-        null,
-        () => { mNoPhotoText.style.display = "none"; },
-        () => { mNoPhotoText.style.display = "block"; }
-      );
-    }
-
-    btnPrevPhoto.addEventListener("click", () => showPhotoAt(activePhotoIdx - 1));
-    btnNextPhoto.addEventListener("click", () => showPhotoAt(activePhotoIdx + 1));
-
-    window.openModal = function(code) {
-      const v = vehicles.find((item) => item.code === code);
-      if (!v) return;
-      selectedVehicle = v;
-
-      mCode.textContent = `${v.code} • ${v.city}`;
-      mTitle.textContent = v.model;
-      mNotes.textContent = v.notes || "";
-      statusMsg.className = "status-msg";
-      statusMsg.textContent = "";
-      btnDeleteVehicle.style.display = adminUnlocked ? "inline-block" : "none";
-
-      activeGalleryGroups = v.gallery && v.gallery.length ? v.gallery : [];
-      activePhotoIdx = 0;
-
-      mThumbs.innerHTML = activeGalleryGroups.map((_, idx) => `
-        <img data-thumb-idx="${idx}" class="${idx === 0 ? "active" : ""}" alt="Foto ${idx + 1}" />
-      `).join("");
-
-      mThumbs.querySelectorAll("img").forEach((thumbEl, idx) => {
-        const candList = activeGalleryGroups[idx] || [];
-        applyRealPhoto(thumbEl, candList, "self");
-        thumbEl.addEventListener("click", () => showPhotoAt(idx));
-      });
-
-      showPhotoAt(0);
-
-      mPriceBanner.innerHTML = `
-        <div>
-          <span class="car-meta">Preço Total</span><br>
-          <strong style="font-size: 1.25rem; color: var(--primary);">${formatMT(v.price)}</strong>
-        </div>
-        <div style="text-align: right;">
-          <span class="car-meta">Sinal de Reserva</span><br>
-          <strong style="font-size: 1.05rem; color: var(--ok);">${formatMT(v.deposit)}</strong>
-        </div>
-      `;
-
-      mSpecs.innerHTML = `
-        <div><strong>Ano:</strong> ${v.year}</div>
-        <div><strong>Quilometragem:</strong> ${v.km}</div>
-        <div><strong>Motor:</strong> ${v.engine}</div>
-        <div><strong>Caixa:</strong> ${v.trans}</div>
-        <div><strong>Combustível:</strong> ${v.fuel}</div>
-        <div><strong>Cor:</strong> ${v.color}</div>
-      `;
-
-      modalBackdrop.classList.add("open");
-      modalBackdrop.setAttribute("aria-hidden", "false");
-    };
-
-    function closeModal() {
-      modalBackdrop.classList.remove("open");
-      modalBackdrop.setAttribute("aria-hidden", "true");
-    }
-
-    btnCloseModal.addEventListener("click", closeModal);
-    modalBackdrop.addEventListener("click", (e) => {
-      if (e.target === modalBackdrop) closeModal();
-    });
-
-    btnDeleteVehicle.addEventListener("click", () => {
-      if (!selectedVehicle || !adminUnlocked) return;
-      vehicles = vehicles.filter((item) => item.code !== selectedVehicle.code);
-      saveVehicles(vehicles);
-      selectedVehicle = null;
-      closeModal();
-      renderCatalog();
-    });
-
-    function requireAccountForPurchase() {
-      const user = getCurrentUser();
-      if (!user) {
-        statusMsg.className = "status-msg show";
-        statusMsg.textContent = "Precisas de ter conta iniciada (com e-mail e senha) para comprar ou reservar uma viatura.";
-        openAccountModal("signup");
-        return null;
-      }
-      return user;
-    }
-
-    btnWhatsApp.addEventListener("click", () => {
-      if (!selectedVehicle) return;
-      const user = requireAccountForPurchase();
-      if (!user) return;
-      const amount = payMode.value === "full" ? selectedVehicle.price : selectedVehicle.deposit;
-      const msg = `Olá THE BEST CAR (+258 84 816 2001), sou ${user.name} (${user.email}) e quero comprar/reservar a viatura ${selectedVehicle.code} - ${selectedVehicle.model} (${formatMT(selectedVehicle.price)}). Modalidade: ${payMode.value === "full" ? "Pronto" : "Sinal"} (${formatMT(amount)}) via ${payMethod.value}.`;
-      window.open(`https://wa.me/${selectedVehicle.phone || CLIENT_WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
-    });
-
-    btnPayApi.addEventListener("click", async () => {
-      if (!selectedVehicle) return;
-      const user = requireAccountForPurchase();
-      if (!user) return;
-
-      const phone = clientPhone.value.trim();
-      if (!phone) {
-        statusMsg.className = "status-msg show";
-        statusMsg.textContent = "Introduz o número para pagamento móvel antes de iniciar o pagamento.";
-        return;
-      }
-
-      const amount = payMode.value === "full" ? selectedVehicle.price : selectedVehicle.deposit;
-      statusMsg.className = "status-msg show";
-      statusMsg.textContent = "A processar pagamento via PaySuite...";
-
-      try {
-        const res = await fetch("pagar.php", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            customerName: user.name,
-            customerEmail: user.email,
-            code: selectedVehicle.code,
-            model: selectedVehicle.model,
-            amount,
-            method: payMethod.value,
-            phone
-          })
-        });
-        const data = await res.json();
-        statusMsg.textContent = data.message || "Pedido enviado ao servidor.";
-      } catch (err) {
-        statusMsg.textContent = "Para cobrança online real via PaySuite, é preciso publicar o site num servidor com PHP (pagar.php) ligado à conta de comerciante PaySuite. Entretanto, o WhatsApp (+258 84 816 2001) já envia o pedido direto para eles.";
-      }
-    });
-
-    [searchInput, typeFilter, maxPriceFilter].forEach((el) => {
-      el.addEventListener("input", renderCatalog);
-      el.addEventListener("change", renderCatalog);
-    });
-
+    searchInput.addEventListener("input", renderCatalog);
+    typeFilter.addEventListener("change", renderCatalog);
+    maxPriceFilter.addEventListener("change", renderCatalog);
     btnReset.addEventListener("click", () => {
       searchInput.value = "";
       typeFilter.value = "";
